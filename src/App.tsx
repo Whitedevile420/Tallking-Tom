@@ -6,7 +6,7 @@ import { CornerHud } from './components/CornerHud';
 import { PauseModal } from './components/PauseModal';
 import { TitleOverlay } from './components/TitleOverlay';
 import { AVATARS, DEFAULT_PROGRESS, STORAGE_KEY, VOICE_PRESETS } from './game/config';
-import { applyInteractionAction, mergeStoredProgress } from './game/rules';
+import { applyInteractionAction, cycleStudioMood, mergeStoredProgress } from './game/rules';
 import {
   AvatarId,
   CameraPreset,
@@ -15,6 +15,7 @@ import {
   InteractionAction,
   PersistentProgress,
   PetAnimation,
+  StudioMood,
   VoiceEffectId,
 } from './game/types';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -41,11 +42,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<DockTab>('voice');
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('front');
+  const [studioMood, setStudioMood] = useState<StudioMood>('day');
   const [isSleeping, setIsSleeping] = useState(false);
   const [caption, setCaption] = useState('');
   const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'recording' | 'speaking'>('idle');
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [hasLastClip, setHasLastClip] = useState(false);
+  const [spectrumBars, setSpectrumBars] = useState<number[]>([0.32, 0.56, 0.38, 0.72, 0.46, 0.6, 0.28]);
   const [chatBusy, setChatBusy] = useState(false);
 
   // Live Speech-to-Speech Translation state
@@ -231,6 +234,19 @@ export default function App() {
     });
   }, [progress.voiceId, progress.pitchOffset, progress.speedOffset, progress.cleanFilter, progress.muted]);
 
+  // Sample live audio equalizer bars smoothly only when actively listening, recording, or speaking
+  useEffect(() => {
+    if (voiceState === 'idle') {
+      setSpectrumBars([0.32, 0.56, 0.38, 0.72, 0.46, 0.6, 0.28]);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      const bars = voiceRef.current?.getSpectrumBars(7);
+      if (bars) setSpectrumBars(bars);
+    }, 85);
+    return () => window.clearInterval(timer);
+  }, [voiceState]);
+
   // Mount isolated Three.js Studio Scene once
   useEffect(() => {
     const el = canvasMountRef.current;
@@ -271,6 +287,16 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const handleCycleStudioMood = useCallback(() => {
+    setStudioMood((prev) => {
+      const next = cycleStudioMood(prev);
+      sceneRef.current?.setMood(next);
+      const label = next === 'night' ? 'Cozy Night Lamp' : next === 'sunset' ? 'Golden Sunset' : 'Morning Daylight';
+      showCaption(`Studio lighting: ${label}`, 2200);
+      return next;
+    });
+  }, [showCaption]);
 
   const handleToggleMute = useCallback(() => {
     setProgress((prev) => ({ ...prev, muted: !prev.muted }));
@@ -412,6 +438,8 @@ export default function App() {
         handleToggleMute();
       } else if (e.key.toLowerCase() === 'c') {
         handleCycleCamera();
+      } else if (e.key.toLowerCase() === 'l') {
+        handleCycleStudioMood();
       } else if (e.key.toLowerCase() === 'h') {
         setDockCollapsed((prev) => !prev);
       } else if (e.code === 'Space') {
@@ -422,7 +450,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleCycleCamera, handleStart, handleToggleMute, phase, triggerAction]);
+  }, [handleCycleCamera, handleCycleStudioMood, handleStart, handleToggleMute, phase, triggerAction]);
 
   const handleRestart = () => {
     setPhase('playing');
@@ -472,9 +500,11 @@ export default function App() {
             isSleeping={isSleeping}
             muted={progress.muted}
             cameraPreset={cameraPreset}
+            studioMood={studioMood}
             caption={caption}
             onToggleMute={handleToggleMute}
             onCycleCamera={handleCycleCamera}
+            onCycleStudioMood={handleCycleStudioMood}
             onPause={() => setPhase('paused')}
           />
 
@@ -498,6 +528,7 @@ export default function App() {
             voiceState={voiceState}
             voiceError={voiceError}
             hasLastClip={hasLastClip}
+            spectrumBars={spectrumBars}
             onToggleRecord={handleToggleRecord}
             onReplayLast={handleReplayLast}
             chatBusy={chatBusy}

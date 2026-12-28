@@ -43,6 +43,7 @@ interface BottomDockProps {
   voiceState: 'idle' | 'listening' | 'recording' | 'speaking';
   voiceError: string | null;
   hasLastClip: boolean;
+  spectrumBars: number[];
   onToggleRecord: () => void;
   onReplayLast: () => void;
   // Low-latency chat
@@ -85,6 +86,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   voiceState,
   voiceError,
   hasLastClip,
+  spectrumBars,
   onToggleRecord,
   onReplayLast,
   chatBusy,
@@ -259,6 +261,30 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                     <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     <span>Clean {cleanFilter ? 'On' : 'Off'}</span>
                   </button>
+
+                  {/* Live Reactive 7-Bar Audio Equalizer (static at rest, live during mic/mimic) */}
+                  <div
+                    className="hidden sm:flex items-center justify-center gap-1 ml-auto h-[42px] px-3 rounded-xl bg-[#efe5d5]/75 border border-[#2f241c]/12 shrink-0"
+                    aria-label="Live voice level meter"
+                  >
+                    {spectrumBars.map((val, idx) => (
+                      <span
+                        key={idx}
+                        className="w-1.5 rounded-full transition-[height] duration-75"
+                        style={{
+                          height: `${Math.round(Math.max(4, Math.min(26, val * 26)))}px`,
+                          backgroundColor:
+                            voiceState === 'recording'
+                              ? '#b9382c'
+                              : voiceState === 'speaking'
+                              ? '#d96338'
+                              : voiceState === 'listening'
+                              ? '#2c8b8b'
+                              : '#a99784',
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 {voiceError && (

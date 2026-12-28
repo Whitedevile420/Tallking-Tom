@@ -1,5 +1,5 @@
 import { VOICE_PRESETS } from './config';
-import { InteractionAction, PersistentProgress, PetAnimation, PetStats, VoiceEffectId } from './types';
+import { InteractionAction, PersistentProgress, PetAnimation, PetStats, StudioMood, VoiceEffectId } from './types';
 
 export function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -257,4 +257,34 @@ export function computeRmsEnergy(samples: Float32Array): number {
     sum += samples[i] * samples[i];
   }
   return Math.sqrt(sum / samples.length);
+}
+
+/**
+ * Cycle studio atmosphere mood: day -> sunset -> night -> day.
+ */
+export function cycleStudioMood(current: StudioMood): StudioMood {
+  if (current === 'day') return 'sunset';
+  if (current === 'sunset') return 'night';
+  return 'day';
+}
+
+/**
+ * Compress arbitrary FFT byte spectrum (0..255) into a clean normalized bar array (0.08..1.0).
+ */
+export function normalizeSpectrumBars(fftBytes: Uint8Array, barCount: number): number[] {
+  const safeCount = Math.max(1, Math.floor(barCount));
+  if (fftBytes.length === 0) return Array.from({ length: safeCount }, () => 0.08);
+  const out: number[] = [];
+  const step = Math.max(1, Math.floor(fftBytes.length / safeCount));
+  for (let i = 0; i < safeCount; i++) {
+    let peak = 0;
+    const start = i * step;
+    const end = Math.min(fftBytes.length, start + step);
+    for (let j = start; j < end; j++) {
+      if (fftBytes[j] > peak) peak = fftBytes[j];
+    }
+    const norm = clamp(peak / 210, 0, 1);
+    out.push(Number(clamp(0.08 + norm * 0.92, 0.08, 1).toFixed(3)));
+  }
+  return out;
 }

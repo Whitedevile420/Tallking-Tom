@@ -1,4 +1,4 @@
-import { computeEffectivePlaybackRate, computeRmsEnergy, getVoicePreset, trimAndNormalizeSamples } from '../game/rules';
+import { computeEffectivePlaybackRate, computeRmsEnergy, getVoicePreset, normalizeSpectrumBars, trimAndNormalizeSamples } from '../game/rules';
 import { VoiceEffectId } from '../game/types';
 
 export interface VoiceEngineOptions {
@@ -11,7 +11,10 @@ export interface VoiceEngineOptions {
 export class VoiceEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  private inputAnalyser: AnalyserNode | null = null;
   private analyserData = new Uint8Array(64);
+  private fftData = new Uint8Array(64);
+  private reverbBuffer: AudioBuffer | null = null;
   private stream: MediaStream | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
   private processorNode: ScriptProcessorNode | null = null;
@@ -48,10 +51,25 @@ export class VoiceEngine {
     if (!this.analyser) {
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 128;
-      this.analyser.smoothingTimeConstant = 0.6;
+      this.analyser.smoothingTimeConstant = 0.65;
       this.analyserData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.fftData = new Uint8Array(this.analyser.frequencyBinCount);
+    }
+    if (!this.reverbBuffer) {
+      this.reverbBuffer = this.buildRoomImpulse(this.ctx, 1.35, 2.6);
     }
     return this.ctx;
+  }
+
+  private buildRoomImpulse(ctx: AudioContext, durationSec: number, decay: number): AudioBuffer {
+    const length = Math.floor(ctx.sampleRate * durationSec);
+    const impulse = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = impulse.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      const env = Math.pow(1 - i / length, decay);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    return impulse;
   }
 
   public setSettings(settings: {
@@ -78,6 +96,18 @@ export class VoiceEngine {
     }
     const rms = Math.sqrt(sum / this.analyserData.length);
     return Math.min(1, rms * 4.2);
+  }
+
+  public getSpectrumBars(count = 7): number[] {
+    const activeNode = this.speaking ? this.analyser : (this.recording || this.autoMimic ? this.inputAnalyser : null);
+    if (!activeNode) {
+      return Array.from({ length: count }, () => 0.08);
+    }
+    if (this.fftData.length !== activeNode.frequencyBinCount) {
+      this.fftData = new Uint8Array(activeNode.frequencyBinCount);
+    }
+    activeNode.getByteFrequencyData(this.fftData);
+    return normalizeSpectrumBars(this.fftData, count);
   }
 
   public hasLastRecording(): boolean {
@@ -236,6 +266,12 @@ export class VoiceEngine {
       }
     };
 
+    const inAnalyser = ctx.createAnalyser();
+    inAnalyser.fftSize = 128;
+    inAnalyser.smoothingTimeConstant = 0.65;
+    this.inputAnalyser = inAnalyser;
+
+    src.connect(inAnalyser);
     src.connect(proc);
     proc.connect(muteGain);
     muteGain.connect(ctx.destination);
@@ -260,6 +296,10 @@ export class VoiceEngine {
       this.processorNode.onaudioprocess = null;
       this.processorNode.disconnect();
       this.processorNode = null;
+    }
+    if (this.inputAnalyser) {
+      this.inputAnalyser.disconnect();
+      this.inputAnalyser = null;
     }
     if (this.sourceNode) {
       this.sourceNode.disconnect();
@@ -401,20 +441,30 @@ export class VoiceEngine {
     node.connect(comp);
     comp.connect(masterGain);
 
-    // Optional clean slapback / cave echo
+    // Optional clean slapback / lush procedural room reverb
     if (preset.echoMix > 0 && preset.echoDelaySec > 0) {
       const delay = ctx.createDelay(1.0);
       delay.delayTime.value = preset.echoDelaySec;
       const fb = ctx.createGain();
-      fb.gain.value = Math.min(0.45, preset.echoMix * 0.72);
+      fb.gain.value = Math.min(0.42, preset.echoMix * 0.65);
       const wet = ctx.createGain();
-      wet.gain.value = preset.echoMix;
+      wet.gain.value = preset.echoMix * 0.85;
 
       comp.connect(delay);
       delay.connect(fb);
       fb.connect(delay);
       delay.connect(wet);
       wet.connect(masterGain);
+
+      if (this.reverbBuffer) {
+        const convolver = ctx.createConvolver();
+        convolver.buffer = this.reverbBuffer;
+        const revGain = ctx.createGain();
+        revGain.gain.value = preset.echoMix * 0.34;
+        comp.connect(convolver);
+        convolver.connect(revGain);
+        revGain.connect(masterGain);
+      }
     }
 
     if (this.analyser) {

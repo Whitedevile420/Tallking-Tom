@@ -1,6 +1,6 @@
 import React from 'react';
-import { Camera, Pause, Volume2, VolumeX } from 'lucide-react';
-import { CameraPreset, PetStats } from '../game/types';
+import { Camera, Moon, Pause, Sun, Sunset, Volume2, VolumeX } from 'lucide-react';
+import { CameraPreset, PetStats, StudioMood } from '../game/types';
 import { getMoodLabel } from '../game/rules';
 
 interface CornerHudProps {
@@ -9,9 +9,11 @@ interface CornerHudProps {
   isSleeping: boolean;
   muted: boolean;
   cameraPreset: CameraPreset;
+  studioMood: StudioMood;
   caption: string;
   onToggleMute: () => void;
   onCycleCamera: () => void;
+  onCycleStudioMood: () => void;
   onPause: () => void;
 }
 
@@ -21,9 +23,11 @@ export const CornerHud: React.FC<CornerHudProps> = ({
   isSleeping,
   muted,
   cameraPreset,
+  studioMood,
   caption,
   onToggleMute,
   onCycleCamera,
+  onCycleStudioMood,
   onPause,
 }) => {
   const mood = getMoodLabel(stats, isSleeping);
@@ -103,6 +107,26 @@ export const CornerHud: React.FC<CornerHudProps> = ({
           className="w-11 h-11 rounded-xl bg-[#fbf5ea]/92 border border-[#2f241c]/14 text-[#2f241c] flex items-center justify-center shadow-[0_4px_12px_rgba(47,36,28,0.12)] hover:bg-[#fffaf2] active:scale-95 transition cursor-pointer"
         >
           {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+        </button>
+
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`Change studio lighting, current ${studioMood} (L)`}
+          title={`Lighting: ${studioMood} (L)`}
+          onClick={(e) => {
+            e.currentTarget.blur();
+            onCycleStudioMood();
+          }}
+          className="w-11 h-11 rounded-xl bg-[#fbf5ea]/92 border border-[#2f241c]/14 text-[#2f241c] flex items-center justify-center shadow-[0_4px_12px_rgba(47,36,28,0.12)] hover:bg-[#fffaf2] active:scale-95 transition cursor-pointer"
+        >
+          {studioMood === 'night' ? (
+            <Moon className="w-5 h-5" />
+          ) : studioMood === 'sunset' ? (
+            <Sunset className="w-5 h-5 text-[#c8562d]" />
+          ) : (
+            <Sun className="w-5 h-5 text-[#c9881c]" />
+          )}
         </button>
 
         <button

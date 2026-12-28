@@ -37,6 +37,8 @@ export type DockTab = 'voice' | 'translate' | 'avatars' | 'actions';
 
 export type CameraPreset = 'front' | 'closeup' | 'studio';
 
+export type StudioMood = 'day' | 'sunset' | 'night';
+
 export interface VoicePreset {
   id: VoiceEffectId;
   label: string;

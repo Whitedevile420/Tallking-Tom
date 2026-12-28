@@ -6,9 +6,11 @@ import {
   computeEffectivePlaybackRate,
   computeLevelFromXp,
   computeRmsEnergy,
+  cycleStudioMood,
   float32ToPcm16Bytes,
   getMoodLabel,
   mergeStoredProgress,
+  normalizeSpectrumBars,
   pcm16BytesToFloat32,
   trimAndNormalizeSamples,
 } from './rules';
@@ -93,4 +95,21 @@ test('trimAndNormalizeSamples removes leading/trailing silence and boosts quiet 
   assert.ok(clean.length < quiet.length);
   const rms = computeRmsEnergy(clean);
   assert.ok(rms > 0.25);
+});
+
+test('cycleStudioMood cycles cleanly through day, sunset, and night', () => {
+  assert.equal(cycleStudioMood('day'), 'sunset');
+  assert.equal(cycleStudioMood('sunset'), 'night');
+  assert.equal(cycleStudioMood('night'), 'day');
+});
+
+test('normalizeSpectrumBars maps FFT bytes to bounded normalized visualizer bars', () => {
+  const silent = normalizeSpectrumBars(new Uint8Array(14), 7);
+  assert.equal(silent.length, 7);
+  assert.ok(silent.every((v) => Math.abs(v - 0.08) < 0.001));
+
+  const loud = normalizeSpectrumBars(new Uint8Array([0, 20, 105, 110, 250, 255, 50, 40]), 4);
+  assert.equal(loud.length, 4);
+  assert.ok(loud[2] > 0.95);
+  assert.ok(loud[1] > loud[0]);
 });
