@@ -1,0 +1,6 @@
+{
+  "name": "My Talking Tom 3D",
+  "description": "Interactive 3D talking pet with instant clean voice mimic, multiple voice modulations, animated avatars, live speech translation, and Android/PC play.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#f3ecde"/>
+  <circle cx="256" cy="272" r="144" fill="#d9a16c" stroke="#2f241b" stroke-width="14"/>
+  <!-- Ears -->
+  <path d="M132 192 L116 96 L210 150 Z" fill="#d9a16c" stroke="#2f241b" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M148 176 L138 122 L192 154 Z" fill="#e9a29b"/>
+  <path d="M380 192 L396 96 L302 150 Z" fill="#d9a16c" stroke="#2f241b" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M364 176 L374 122 L320 154 Z" fill="#e9a29b"/>
+  <!-- Forehead stripes -->
+  <path d="M256 146 L256 196 M228 154 L236 192 M284 154 L276 192" stroke="#8b5a34" stroke-width="14" stroke-linecap="round"/>
+  <!-- Muzzle -->
+  <ellipse cx="256" cy="316" rx="68" ry="50" fill="#fbf4e8"/>
+  <!-- Eyes -->
+  <circle cx="204" cy="248" r="24" fill="#fff"/>
+  <circle cx="308" cy="248" r="24" fill="#fff"/>
+  <circle cx="208" cy="248" r="14" fill="#2e7d5a"/>
+  <circle cx="304" cy="248" r="14" fill="#2e7d5a"/>
+  <circle cx="212" cy="242" r="5" fill="#fff"/>
+  <circle cx="308" cy="242" r="5" fill="#fff"/>
+  <!-- Nose -->
+  <path d="M238 292 Q256 280 274 292 L256 312 Z" fill="#e0746c"/>
+  <!-- Smile -->
+  <path d="M226 326 Q241 344 256 326 Q271 344 286 326" fill="none" stroke="#2f241b" stroke-width="10" stroke-linecap="round"/>
+  <!-- Collar accent -->
+  <rect x="176" y="392" width="160" height="32" rx="16" fill="#e06b3d" stroke="#2f241b" stroke-width="10"/>
+  <circle cx="256" cy="408" r="16" fill="#f3c552" stroke="#2f241b" stroke-width="8"/>
+</svg>
