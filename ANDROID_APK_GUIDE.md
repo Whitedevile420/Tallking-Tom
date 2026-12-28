@@ -3,12 +3,14 @@
 
 ## Phone par APK Download aur Install kaise karein (GitHub se)
 
-1. Neeche diye gaye **GitHub** button par click karein aur apna repo GitHub par push/sync karein.
+1. Neeche diye gaye **GitHub** button par click karein aur apna updated code GitHub par push karein.
 2. Apne GitHub repo me **Actions** tab open karein — **`Build Android APK`** workflow automatically chalega (lagbhag 3–5 minute).
-3. Workflow green check (✅) hone ke baad repo ke **Releases** section me jayein.
-4. Wahan se **`MyTalkingTom3D-DkEnterprisess.apk`** apne Android phone me download karein.
-5. APK file par tap karein, **"Install unknown apps"** allow karein, aur **Install** dabayein.
-6. App open karke **Microphone permission** allow karein — instant voice mimic, 8 voice effects, aur 4 3D avatars (Tom, Milo, Luna, Bolt) turant offline chalenge!
+3. **Seedha `.apk` download (Best way):**
+   - Repo ke **Releases** section me jayein aur **`MyTalkingTom3D-DkEnterprisess.apk`** download karein.
+   - *(Note: Agar Releases khali dikhe to GitHub repo **Settings → Actions → General → Workflow permissions** me **Read and write permissions** select karke Save karein.)*
+4. **Actions Artifact se download:**
+   - Green check (✅) wale workflow run par click karein → neeche **Artifacts** se **`MyTalkingTom3D-Android-APK`** download karein → `.zip` file ko Extract/Unzip karke andar se `.apk` install karein.
+5. `.apk` file par tap karein → **"Install unknown apps"** allow karein → **Install** → app open karke **Microphone permission** allow karein!
 
 ## Optional: Cloud AI Chat & Live Translate in APK
 
